@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/favorites.schema.json",
+  "title": "Favorites",
+  "description": "Список пользователей, добавленных в избранное через VKinder",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "integer",
+        "description": "Уникальный ID пользователя ВКонтакте"
+      },
+      "first_name": {
+        "type": "string",
+        "description": "Имя пользователя"
+      },
+      "last_name": {
+        "type": "string",
+        "description": "Фамилия пользователя"
+      },
+      "photos": {
+        "type": "array",
+        "description": "Массив из 3 attachment-строк для фото (формат: photo{owner_id}_{media_id})",
+        "items": {
+          "type": "string",
+          "pattern": "^photo\\d+_\\d+$"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "profile_url": {
+        "type": "string",
+        "description": "Ссылка на профиль пользователя",
+        "format": "uri",
+        "pattern": "^https://vk\\.com/id\\d+$"
+      },
+      "added_at": {
+        "type": "string",
+        "description": "Дата и время добавления в формате ISO 8601",
+        "format": "date-time"
+      }
+    },
+    "required": ["id", "first_name", "last_name", "photos", "profile_url", "added_at"],
+    "additionalProperties": false
+  }
+}
