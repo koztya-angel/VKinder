@@ -1,0 +1,4 @@
+# Скопируйте в .env и заполните
+GROUP_TOKEN=vk1.a.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+USER_TOKEN=vk1.a.yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+GROUP_ID=233184276
