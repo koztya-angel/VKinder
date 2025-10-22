@@ -1,17 +1,23 @@
 import vk_api
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
+from vk_api.exceptions import ApiError
 from random import randrange
 import json
 import os
 from datetime import datetime
 from typing import List, Dict, Any, Optional, Tuple, Union
-
 from config import GROUP_TOKEN, USER_TOKEN, GROUP_ID
 
 
 class VKUser:
-    def __init__(self, id: int, first_name: str, last_name: str, sex: Optional[int] = None,
-                 bdate: Optional[str] = None, city_id: Optional[int] = None):
+    def __init__(
+            self,
+            id: int,
+            first_name: str,
+            last_name: str,
+            sex: Optional[int] = None,
+            bdate: Optional[str] = None,
+            city_id: Optional[int] = None):
         self.id = id
         self.first_name = first_name
         self.last_name = last_name
@@ -34,7 +40,11 @@ class GroupClient:
         self.vk = self.vk_session.get_api()
         self.longpoll = VkBotLongPoll(self.vk_session, GROUP_ID)
 
-    def send_message(self, user_id: int, message: str, attachment: list = None):
+    def send_message(
+            self,
+            user_id: int,
+            message: str,
+            attachment: list = None):
         self.vk.messages.send(
             user_id=user_id,
             message=message,
@@ -56,7 +66,8 @@ class UserClient:
 
     def get_user_info(self, user_id: int) -> Optional[VKUser]:
         try:
-            response = self.vk.users.get(user_ids=user_id, fields='sex, bdate, city')
+            response = self.vk.users.get(
+                user_ids=user_id, fields='sex, bdate, city')
             if not response:
                 return None
             data = response[0]
@@ -66,13 +77,22 @@ class UserClient:
                 last_name=data['last_name'],
                 sex=data.get('sex'),
                 bdate=data.get('bdate'),
-                city_id=data.get('city', {}).get('id') if data.get('city') else None
-            )
-        except Exception as e:
-            print(f"[UserClient] Ошибка: {e}")
-            return None
+                city_id=data.get(
+                    'city',
+                    {}).get('id') if data.get('city') else None)
+        except ApiError as e:
+            print(f"[UserClient] API ошибка при получении данных: {e}")
+        except (KeyError, TypeError, ValueError) as e:
+            print(f"[UserClient] Ошибка разбора данных пользователя: {e}")
+        return None
 
-    def search_users(self, age_from: int, age_to: int, sex: int, city_id: int, offset: int = 0) -> List[VKUser]:
+    def search_users(
+            self,
+            age_from: int,
+            age_to: int,
+            sex: int,
+            city_id: int,
+            offset: int = 0) -> List[VKUser]:
         try:
             response = self.vk.users.search(
                 age_from=age_from,
@@ -88,11 +108,17 @@ class UserClient:
             users = []
             for item in items:
                 if not item.get('is_closed', False):
-                    users.append(VKUser(id=item['id'], first_name=item['first_name'], last_name=item['last_name']))
+                    users.append(
+                        VKUser(
+                            id=item['id'],
+                            first_name=item['first_name'],
+                            last_name=item['last_name']))
             return users
-        except Exception as e:
-            print(f"[UserClient] Ошибка поиска: {e}")
-            return []
+        except ApiError as e:
+            print(f"[UserClient] API ошибка при поиске: {e}")
+        except (KeyError, TypeError, ValueError) as e:
+            print(f"[UserClient] Ошибка обработки результатов поиска: {e}")
+        return []
 
     def get_top_photos(self, owner_id: int, count: int = 3) -> List[str]:
         try:
@@ -102,15 +128,24 @@ class UserClient:
                 extended=1,
                 count=1000
             )['items']
-            photos.sort(key=lambda x: x.get('likes', {}).get('count', 0), reverse=True)
+            photos.sort(
+                key=lambda x: x.get(
+                    'likes',
+                    {}).get(
+                    'count',
+                    0),
+                reverse=True)
             top = photos[:count]
             return [f"photo{p['owner_id']}_{p['id']}" for p in top]
-        except Exception as e:
-            print(f"[UserClient] Ошибка фото: {e}")
-            return []
+        except ApiError as e:
+            print(f"[UserClient] API ошибка при загрузке фото: {e}")
+        except (KeyError, TypeError, ValueError) as e:
+            print(f"[UserClient] Ошибка обработки фото: {e}")
+        return []
 
 
 FAVORITES_FILE = 'favorites.json'
+
 
 class FavoritesStorage:
     def _load_raw(self) -> List[Dict[Any, Any]]:
@@ -139,8 +174,12 @@ class FavoritesStorage:
 
 MessageResponse = Union[str, Tuple[str, List[str]]]
 
+
 class MessageHandler:
-    def __init__(self, user_client: UserClient, favorites_storage: FavoritesStorage):
+    def __init__(
+            self,
+            user_client: UserClient,
+            favorites_storage: FavoritesStorage):
         self.user_client = user_client
         self.favorites_storage = favorites_storage
         self.user_sessions = {}
@@ -166,7 +205,8 @@ class MessageHandler:
         age_to = min(60, age + 5) if age else 60
         city_id = user_info.city_id or 1
 
-        candidates = self.user_client.search_users(age_from, age_to, search_sex, city_id)
+        candidates = self.user_client.search_users(
+            age_from, age_to, search_sex, city_id)
         if not candidates:
             return "❌ Не удалось найти подходящих кандидатов."
 
@@ -206,7 +246,10 @@ class MessageHandler:
             return ["Ваш список избранного пуст."]
         messages = [f"❤️ Ваши избранные ({len(favorites)}):"]
         for fav in favorites:
-            msg = f"{fav['first_name']} {fav['last_name']}\n{fav['profile_url']}"
+            msg = f"{
+                fav['first_name']} {
+                fav['last_name']}\n{
+                fav['profile_url']}"
             messages.append((msg, fav.get('photos', [])))
         messages.append(("Конец списка.", []))
         return messages
