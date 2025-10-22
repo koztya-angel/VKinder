@@ -8,7 +8,7 @@
    ```bash
    pip install vk-api python-dotenv
    
-2. **Скопируйте файл .env.example в .env и заполните своими данными**
+2. **Скопируйте файл template-env в .env и заполните своими данными**
     ```bash
     cp .env.example .env
 3. **Откройте .env и укажите:**
